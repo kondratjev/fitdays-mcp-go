@@ -91,24 +91,31 @@ Use a reverse proxy with TLS. HTTP is enough only on a trusted network.
 
 ## Self-hosted server (Docker)
 
-Caddy is not part of this repository. The container joins the external
-`mcp-edge` network and declares its route with Docker labels; the `mcp-edge`
-repository owns TLS and discovers the route automatically. The public endpoint
-is `https://<DOMAIN>/<MCP_SECRET>/fitdays/mcp`; everything else returns 404.
-Remote MCP connectors cannot send auth headers, so the secret path is the access
-control: guard the URL like a password.
+HTTPS is handled by the shared [mcp-edge](https://github.com/kondratjev/mcp-edge)
+repository. This repo has no Caddy config: the container joins the `mcp-edge`
+network and advertises `/<MCP_SECRET>/fitdays/*` through Docker labels.
 
-1. Put `FITDAYS_EMAIL` and `FITDAYS_PASSWORD` in `.env`. `DOMAIN` and
-   `MCP_SECRET` live in the edge `.env`.
-2. Create the shared network once:
-   ```bash
-   docker network create mcp-edge
-   ```
-3. Deploy the application; the edge picks up its labels automatically.
-4. Connect the client to `https://<DOMAIN>/<MCP_SECRET>/fitdays/mcp`.
+One-time edge setup from this machine (point DNS at the VPS first):
 
-Config and tokens live in the `fitdays-config` named volume, so they survive
-rebuilds. `docker compose down` keeps volumes; `down -v` deletes login state.
+```bash
+git clone https://github.com/kondratjev/mcp-edge.git
+cd mcp-edge
+cp .env.example .env   # set DOMAIN and MCP_SECRET
+SYNC_ENV=1 VPS_SSH=user@host VPS_DIR=/opt/mcp-edge ./scripts/deploy.sh
+```
+
+Then set this server's credentials and deploy it:
+
+```bash
+cp .env.example .env   # FITDAYS_EMAIL and FITDAYS_PASSWORD
+SYNC_ENV=1 VPS_SSH=user@host VPS_DIR=/opt/fitdays-mcp-go ./scripts/deploy.sh
+```
+
+Connect the client to `https://<DOMAIN>/<MCP_SECRET>/fitdays/mcp`; everything
+else returns 404. Remote MCP connectors cannot send auth headers, so the secret
+path is the access control: guard the URL like a password. Config and tokens
+live in the `fitdays-config` named volume, so they survive rebuilds
+(`docker compose down -v` deletes login state).
 
 ### Deploy to a VPS
 
