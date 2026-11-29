@@ -70,7 +70,7 @@ func handleExport(s *api.Server, ctx context.Context, req *mcp.CallToolRequest, 
 	var rows []map[string]any
 	switch dataset {
 	case "measurements":
-		rows = exportMeasurements(snapshot, suid, since, until)
+		rows = exportMeasurements(s, ctx, snapshot, suid, since, until)
 	case "nutrition", "water":
 		if snapshot.Account.Backend != "v2" {
 			return api.ErrorResult("backend_unsupported", dataset+" export requires the FitDays 2.0 backend", "Use setup_credentials with backend v2 after migrating in the app.")
@@ -104,8 +104,22 @@ func handleExport(s *api.Server, ctx context.Context, req *mcp.CallToolRequest, 
 	}, false)
 }
 
-func exportMeasurements(snapshot *fitdays.Snapshot, suid int64, since, until time.Time) []map[string]any {
+func exportMeasurements(s *api.Server, ctx context.Context, snapshot *fitdays.Snapshot, suid int64, since, until time.Time) []map[string]any {
 	measurements := fitdays.Filter(filterSUID(snapshot.Measurements, suid), since, until, false)
+	latest := -1
+	for i := range measurements {
+		if measurements[i].WeightKg <= 0 {
+			continue
+		}
+		if latest < 0 || measurements[i].MeasuredAt.After(measurements[latest].MeasuredAt) {
+			latest = i
+		}
+	}
+	if latest >= 0 {
+		if enriched := withAnalysis(s, ctx, snapshot, &measurements[latest]); enriched != nil {
+			measurements[latest] = *enriched
+		}
+	}
 	rows := make([]map[string]any, 0, len(measurements))
 	for _, m := range measurements {
 		if m.WeightKg <= 0 {

@@ -218,13 +218,13 @@ type goalResponse struct {
 
 func handleCompare(s *api.Server, ctx context.Context, req *mcp.CallToolRequest, in compareInput) (*mcp.CallToolResult, any, error) {
 	if in.From == "" || in.To == "" {
-		return api.ErrorResult("missing_time", "from and to are required", "Pass two RFC3339 timestamps.")
+		return api.ErrorResult("missing_time", "from and to are required", "Pass two RFC3339 timestamps or dates.")
 	}
-	from, ok := fitdays.ParseTime(in.From)
+	from, ok := compareTime(in.From)
 	if !ok {
 		return api.ErrorResult("invalid_time", "invalid from", "Use RFC3339 or YYYY-MM-DD.")
 	}
-	to, ok := fitdays.ParseTime(in.To)
+	to, ok := compareTime(in.To)
 	if !ok {
 		return api.ErrorResult("invalid_time", "invalid to", "Use RFC3339 or YYYY-MM-DD.")
 	}
@@ -238,6 +238,20 @@ func handleCompare(s *api.Server, ctx context.Context, req *mcp.CallToolRequest,
 		return api.ErrorResult("no_measurement", err.Error(), "Widen the times or sync more history.")
 	}
 	return api.ToolResult(out, false)
+}
+
+// compareTime treats a date-only reference as the end of that day so a
+// measurement taken during the day is included.
+func compareTime(value string) (time.Time, bool) {
+	raw := strings.TrimSpace(value)
+	at, ok := fitdays.ParseTime(raw)
+	if !ok {
+		return time.Time{}, false
+	}
+	if _, err := time.Parse("2006-01-02", raw); err == nil {
+		at = at.Add(24*time.Hour - time.Nanosecond)
+	}
+	return at, true
 }
 
 func analyticsWindow(snapshot *fitdays.Snapshot, since, until string) (time.Time, time.Time, error) {

@@ -68,7 +68,7 @@ func TestBodyCompositionDetail(t *testing.T) {
 	cs := wellnessTools(t)
 	out := callJSON(t, cs, "get_body_composition_detail", map[string]any{})
 	m, _ := out["measurement"].(map[string]any)
-	if m["body_fat_pct"] != float64(20) || m["body_score"] != float64(88) || m["heart_rate"] != float64(62) {
+	if m["body_fat_pct"] != float64(20) || m["body_score"] != float64(74) || m["heart_rate"] != float64(62) {
 		t.Fatalf("measurement = %v", m)
 	}
 	seg, _ := out["segmental"].(map[string]any)
@@ -120,7 +120,7 @@ func wellnessTools(t *testing.T) *mcp.ClientSession {
 		case "/api/app/module/weight/measureRecord/getList":
 			data = map[string]any{"list": []any{map[string]any{
 				"recordId": "w1", "accountUserId": 7, "measureTime": 1756000000000, "weight": 80,
-				"bodyComposition": map[string]any{"bodyFat": 20, "fatMass": 16, "bodyScore": 88, "whr": 0.9},
+				"bodyComposition": map[string]any{"bodyFat": 20, "fatMass": 16, "whr": 0.9},
 				"segment":         map[string]any{"leftArmFat": 1.1, "rightArmFat": 1.2},
 				"hrInfo":          map[string]any{"heartRate": 62},
 			}}}
@@ -175,6 +175,20 @@ func wellnessTools(t *testing.T) *mcp.ClientSession {
 	}
 	_, cs, _, _ := testToolsWithConfig(t, cfg)
 	return cs
+}
+
+func TestExportMeasurementsHydratesLatestAnalysis(t *testing.T) {
+	cs := wellnessTools(t)
+	out := callJSON(t, cs, "export_data", map[string]any{
+		"dataset": "measurements", "format": "json", "since": "2025-01-01",
+	})
+	if out["count"] != float64(1) {
+		t.Fatalf("export = %v", out)
+	}
+	content, _ := out["content"].(string)
+	if !strings.Contains(content, `"body_score": 74`) {
+		t.Fatalf("analysis not exported = %s", content)
+	}
 }
 
 func TestExportNutritionAndWater(t *testing.T) {

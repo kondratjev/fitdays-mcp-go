@@ -124,6 +124,17 @@ func TestCompareTool(t *testing.T) {
 	}
 }
 
+func TestCompareDateOnlyUsesEndOfDay(t *testing.T) {
+	cs, _, _ := measurementTools(t, analyticsPayload())
+	out := callJSON(t, cs, "compare_measurements", map[string]any{
+		"from": "2025-08-24", "to": "2025-09-07",
+	})
+	delta, _ := out["delta"].(map[string]any)
+	if delta["weight_kg"] != float64(-2) {
+		t.Fatalf("compare = %v", out)
+	}
+}
+
 func TestAnalyticsWindowWithoutData(t *testing.T) {
 	cs, _, _ := measurementTools(t, analyticsPayload())
 	out := callJSON(t, cs, "get_body_composition_summary", map[string]any{
