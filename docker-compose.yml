@@ -1,0 +1,29 @@
+services:
+  mcp:
+    build: .
+    image: fitdays-mcp:latest
+    env_file: .env
+    environment:
+      PORT: "8000"
+    volumes:
+      - fitdays-config:/home/app/.fitdays-mcp
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  fitdays-config:
+  caddy_data:
+  caddy_config:

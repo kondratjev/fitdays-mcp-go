@@ -1,0 +1,4 @@
+/fitdays-mcp
+/fitdays-probe
+dist/
+.env

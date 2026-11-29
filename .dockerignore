@@ -1,0 +1,9 @@
+.git
+.superpowers
+.github
+dist
+fitdays-mcp
+fitdays-probe
+docs
+*.md
+.env

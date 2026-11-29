@@ -1,0 +1,48 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kondratjev/fitdays-mcp-go",
+  "title": "FitDays",
+  "description": "Read-only FitDays and FitDays+ MCP server: 14 tools for profiles, scales, weight, body composition, trends, goals and raw sync data.",
+  "repository": {
+    "url": "https://github.com/kondratjev/fitdays-mcp-go",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/kondratjev/fitdays-mcp-go:0.1.0",
+      "runtimeHint": "docker",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "FITDAYS_EMAIL",
+          "description": "FitDays account email",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "FITDAYS_PASSWORD",
+          "description": "FitDays account password (stored only as protocol digests)",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "FITDAYS_REGION",
+          "description": "eu (default), us, cn, or global (FitDays+ only)",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "FITDAYS_BACKEND",
+          "description": "auto (default), legacy, or plus",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
