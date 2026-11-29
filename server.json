@@ -7,11 +7,11 @@
     "url": "https://github.com/kondratjev/fitdays-mcp-go",
     "source": "github"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/kondratjev/fitdays-mcp-go:0.2.0",
+      "identifier": "ghcr.io/kondratjev/fitdays-mcp-go:0.2.1",
       "runtimeHint": "docker",
       "transport": {
         "type": "stdio"
