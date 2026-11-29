@@ -1,7 +1,8 @@
 #!/bin/sh
 # Deploy the current branch to a VPS: push, then git sync + rebuild on the server.
 # Config: VPS_SSH="user@host" VPS_DIR="/opt/fitdays-mcp-go" ./scripts/deploy.sh
-# Shared Caddy: SHARED_PROXY=1 ... (uses docker-compose.edge.yml, network mcp-edge)
+# Shared edge: the container joins the external mcp-edge network and carries
+# Caddy labels; the mcp-edge repository discovers them automatically.
 # First-time .env copy: VPS_SSH=... VPS_DIR=... SYNC_ENV=1 ./scripts/deploy.sh
 set -eu
 
@@ -10,9 +11,6 @@ set -eu
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 COMPOSE_FILE=${COMPOSE_FILE:-docker-compose.yml}
-if [ "${SHARED_PROXY:-0}" = "1" ]; then
-	COMPOSE_FILE=docker-compose.edge.yml
-fi
 REPO_URL=$(git remote get-url origin) || { echo "missing git remote origin" >&2; exit 1; }
 git push origin "$BRANCH"
 
@@ -28,7 +26,7 @@ if [ "${SYNC_ENV:-0}" = "1" ]; then
 fi
 
 # Server copy is a clean mirror: local edits there are discarded. `.env` is
-# git-ignored and survives. Named volumes keep config/tokens and Caddy certs.
+# git-ignored and survives. Named volumes keep config and tokens.
 # Picks docker compose v2 or legacy docker-compose, whichever exists.
 # DOCKER_BUILDKIT=1: the Dockerfile uses cache mounts, which need BuildKit.
 ssh "$VPS_SSH" "docker network create mcp-edge >/dev/null 2>&1 || true; cd '$VPS_DIR' && test -f .env || { echo 'missing $VPS_DIR/.env; copy it with SYNC_ENV=1 or scp' >&2; exit 1; } && git fetch origin && git checkout '$BRANCH' && git reset --hard 'origin/$BRANCH' && export DOCKER_BUILDKIT=1 COMPOSE_DOCKER_CLI_BUILD=1 && if docker compose version >/dev/null 2>&1; then DC='docker compose'; else DC='docker-compose'; fi && \$DC -f '$COMPOSE_FILE' up -d --build --remove-orphans && \$DC -f '$COMPOSE_FILE' ps"

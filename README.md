@@ -89,43 +89,26 @@ curl -s localhost:8000/healthz   # {"status":"ok"}
 
 Use a reverse proxy with TLS. HTTP is enough only on a trusted network.
 
-## Self-hosted server (Docker + Caddy)
+## Self-hosted server (Docker)
 
-Caddy terminates HTTPS and exposes only `https://<DOMAIN>/<MCP_SECRET>/fitdays/mcp`.
-Everything else returns 404. Remote MCP connectors cannot send auth headers, so
-the secret path is the access control: guard the URL like a password.
+Caddy is not part of this repository. The container joins the external
+`mcp-edge` network and declares its route with Docker labels; the `mcp-edge`
+repository owns TLS and discovers the route automatically. The public endpoint
+is `https://<DOMAIN>/<MCP_SECRET>/fitdays/mcp`; everything else returns 404.
+Remote MCP connectors cannot send auth headers, so the secret path is the access
+control: guard the URL like a password.
 
-1. Put `FITDAYS_EMAIL`, `FITDAYS_PASSWORD`, `DOMAIN` and `MCP_SECRET` in `.env`.
-   Generate the secret with `openssl rand -hex 24`. Point `DOMAIN` DNS at the VPS.
-2. Start the stack: `docker compose up -d --build`.
-3. Connect the client to `https://<DOMAIN>/<MCP_SECRET>/fitdays/mcp`.
+1. Put `FITDAYS_EMAIL` and `FITDAYS_PASSWORD` in `.env`. `DOMAIN` and
+   `MCP_SECRET` live in the edge `.env`.
+2. Create the shared network once:
+   ```bash
+   docker network create mcp-edge
+   ```
+3. Deploy the application; the edge picks up its labels automatically.
+4. Connect the client to `https://<DOMAIN>/<MCP_SECRET>/fitdays/mcp`.
 
 Config and tokens live in the `fitdays-config` named volume, so they survive
 rebuilds. `docker compose down` keeps volumes; `down -v` deletes login state.
-
-### Shared HTTPS edge
-
-If another reverse proxy already owns ports 80/443 on the VPS, do not start this
-repository's Caddy. Use `docker-compose.edge.yml`: it starts only the MCP
-container, attaches it to the external `mcp-edge` network as `fitdays`, and
-publishes no host ports.
-
-The edge proxy must join `mcp-edge` and route
-`/<MCP_SECRET>/fitdays/*` to `fitdays:8000`. Create the network once:
-
-```bash
-docker network create mcp-edge
-```
-
-Then deploy in shared mode:
-
-```bash
-SHARED_PROXY=1 VPS_SSH=user@host VPS_DIR=/opt/fitdays-mcp-go ./scripts/deploy.sh
-```
-
-The public endpoint is `https://<DOMAIN>/<MCP_SECRET>/fitdays/mcp`. The default
-`docker-compose.yml` still includes Caddy, so the repository remains a
-standalone deployment; `docker-compose.edge.yml` is only for co-hosted mode.
 
 ### Deploy to a VPS
 
