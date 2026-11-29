@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.kondratjev/fitdays-mcp-go",
   "title": "FitDays",
-  "description": "Read-only FitDays MCP server for legacy, FitDays+ and 2.0: 19 tools for profiles, scales, weight, body composition, trends, goals, nutrition, water, family overview, export and raw sync data.",
+  "description": "Read-only FitDays MCP server: 19 tools for weight, body composition, nutrition, water and trends.",
   "repository": {
     "url": "https://github.com/kondratjev/fitdays-mcp-go",
     "source": "github"
