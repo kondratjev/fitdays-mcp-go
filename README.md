@@ -1,4 +1,9 @@
-# fitdays-mcp-go
+# FitDays MCP Server (Go)
+
+[![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go)](go.mod)
+[![MCP](https://img.shields.io/badge/MCP-2025--06--18-7C3AED)](https://modelcontextprotocol.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Tools](https://img.shields.io/badge/tools-19-brightgreen)](README.md#tools)
 
 Read-only MCP server for the unofficial FitDays cloud APIs: legacy FitDays,
 FitDays+, and FitDays 2.0. It covers every sync collection,
