@@ -2,16 +2,16 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.kondratjev/fitdays-mcp-go",
   "title": "FitDays",
-  "description": "Read-only FitDays and FitDays+ MCP server: 14 tools for profiles, scales, weight, body composition, trends, goals and raw sync data.",
+  "description": "Read-only FitDays MCP server for legacy, FitDays+ and 2.0: 19 tools for profiles, scales, weight, body composition, trends, goals, nutrition, water, family overview, export and raw sync data.",
   "repository": {
     "url": "https://github.com/kondratjev/fitdays-mcp-go",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/kondratjev/fitdays-mcp-go:0.1.0",
+      "identifier": "ghcr.io/kondratjev/fitdays-mcp-go:0.2.0",
       "runtimeHint": "docker",
       "transport": {
         "type": "stdio"
@@ -38,7 +38,7 @@
         },
         {
           "name": "FITDAYS_BACKEND",
-          "description": "auto (default), legacy, or plus",
+          "description": "auto (default), legacy, plus, or v2",
           "isRequired": false,
           "format": "string"
         }

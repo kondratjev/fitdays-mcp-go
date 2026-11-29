@@ -71,13 +71,13 @@ docker run -i --rm \
   -v fitdays-config:/home/app/.fitdays-mcp \
   -e FITDAYS_EMAIL=you@example.com \
   -e FITDAYS_PASSWORD=your-password \
-  ghcr.io/kondratjev/fitdays-mcp-go:0.1.0
+  ghcr.io/kondratjev/fitdays-mcp-go:0.2.0
 
 # stateless HTTP
 docker run --rm -p 8000:8000 \
   -v fitdays-config:/home/app/.fitdays-mcp \
   -e PORT=8000 \
-  ghcr.io/kondratjev/fitdays-mcp-go:0.1.0
+  ghcr.io/kondratjev/fitdays-mcp-go:0.2.0
 ```
 
 The named volume keeps the non-root container's `~/.fitdays-mcp/config.json`.
