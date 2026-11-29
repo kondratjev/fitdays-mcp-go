@@ -38,10 +38,8 @@ dockers:
   - image_templates:
       - "ghcr.io/kondratjev/fitdays-mcp-go:{{ .Version }}"
       - "ghcr.io/kondratjev/fitdays-mcp-go:latest"
-    dockerfile: Dockerfile
+    dockerfile: Dockerfile.goreleaser
     use: buildx
-    build_flag_templates:
-      - "--build-arg=VERSION={{ .Version }}"
 
 release:
   github:

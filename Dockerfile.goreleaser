@@ -1,0 +1,19 @@
+# Release image for GoReleaser: the binary is already built by the `builds`
+# section, so this Dockerfile only packs it into the runtime layer.
+# (Deploy builds from source via Dockerfile; keep the two in sync.)
+FROM alpine:3.21
+# Required by the MCP registry: proves this image is the published server.
+LABEL io.modelcontextprotocol.server.name="io.github.kondratjev/fitdays-mcp-go"
+RUN apk add --no-cache tzdata ca-certificates \
+    && adduser -D -u 10001 -h /home/app app \
+    && mkdir -p /home/app/.fitdays-mcp \
+    && chown -R app:app /home/app
+ENV HOME=/home/app
+WORKDIR /app
+COPY fitdays-mcp /app/fitdays-mcp
+# Credentials and tokens live in ~/.fitdays-mcp/config.json; mount it as a volume.
+VOLUME /home/app/.fitdays-mcp
+USER app
+# stdio by default; set PORT=8000 to serve HTTP.
+EXPOSE 8000
+ENTRYPOINT ["/app/fitdays-mcp"]
