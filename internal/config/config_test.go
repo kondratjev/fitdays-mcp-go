@@ -258,3 +258,48 @@ func TestResolveEnvCredentials(t *testing.T) {
 		t.Fatal("plaintext password written to disk")
 	}
 }
+
+func TestConfigEncryptsSecrets(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	t.Setenv("FITDAYS_CONFIG_KEY", "test-key")
+	c, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.PutProfile("default", Profile{Email: "user@example.com", LegacyPasswordDigest: "secret-digest-value", Token: "secret-token-value"})
+	if err := c.Save(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "secret-digest-value") || strings.Contains(string(data), "secret-token-value") || !strings.Contains(string(data), sealedPrefix) {
+		t.Fatalf("secrets were not encrypted: %s", data)
+	}
+	loaded, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := loaded.GetProfile("default")
+	if profile == nil || profile.LegacyPasswordDigest != "secret-digest-value" || profile.Token != "secret-token-value" {
+		t.Fatalf("profile = %+v", profile)
+	}
+}
+
+func TestEncryptedConfigRequiresKey(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	t.Setenv("FITDAYS_CONFIG_KEY", "test-key")
+	c, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.PutProfile("default", Profile{Email: "user@example.com", Token: "token"})
+	if err := c.Save(); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FITDAYS_CONFIG_KEY", "")
+	if _, err := Load(path); err == nil || !strings.Contains(err.Error(), "FITDAYS_CONFIG_KEY") {
+		t.Fatalf("Load error = %v, want key error", err)
+	}
+}

@@ -39,6 +39,7 @@ type Config struct {
 	Profiles map[string]Profile `json:"profiles"`
 
 	path string
+	key  []byte
 	raw  map[string]json.RawMessage
 	mu   sync.Mutex
 }
@@ -46,12 +47,17 @@ type Config struct {
 // Load reads path, returning defaults when it does not exist. Environment
 // overrides are applied by Resolve, not here.
 func Load(path string) (*Config, error) {
+	key, err := configKey()
+	if err != nil {
+		return nil, err
+	}
 	c := &Config{
 		Region:   "eu",
 		Backend:  "auto",
 		SyncDays: 2200,
 		Profiles: map[string]Profile{},
 		path:     path,
+		key:      key,
 		raw:      map[string]json.RawMessage{},
 	}
 	if err := checkPermissions(path); err != nil {
@@ -90,6 +96,13 @@ func Load(path string) (*Config, error) {
 	}
 	if c.Profiles == nil {
 		c.Profiles = map[string]Profile{}
+	}
+	for name, profile := range c.Profiles {
+		opened, err := openProfile(profile, c.key)
+		if err != nil {
+			return nil, fmt.Errorf("decrypt profile %q: %w", name, err)
+		}
+		c.Profiles[name] = opened
 	}
 	return c, nil
 }
@@ -186,11 +199,19 @@ func (c *Config) Save() error {
 	if c.Profiles == nil {
 		c.Profiles = map[string]Profile{}
 	}
+	profiles := make(map[string]Profile, len(c.Profiles))
+	for name, profile := range c.Profiles {
+		sealed, err := sealProfile(profile, c.key)
+		if err != nil {
+			return fmt.Errorf("encrypt profile %q: %w", name, err)
+		}
+		profiles[name] = sealed
+	}
 	for key, value := range map[string]any{
 		"region":   c.Region,
 		"backend":  c.Backend,
 		"syncDays": c.SyncDays,
-		"profiles": c.Profiles,
+		"profiles": profiles,
 	} {
 		b, err := json.Marshal(value)
 		if err != nil {

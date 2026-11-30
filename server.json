@@ -31,6 +31,13 @@
           "format": "string"
         },
         {
+          "name": "FITDAYS_CONFIG_KEY",
+          "description": "Encrypt saved digests and tokens with AES-256-GCM",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
           "name": "FITDAYS_REGION",
           "description": "eu (default), us, cn, or global (FitDays+ only)",
           "isRequired": false,

@@ -217,7 +217,13 @@ Environment variables:
 | `FITDAYS_CACHE_TTL` | Snapshot cache TTL (default `5m`) |
 | `FITDAYS_API_BASE` | Override host (tests, proxies) |
 | `FITDAYS_CONFIG` | Alternate config path |
+| `FITDAYS_CONFIG_KEY` | Encrypt digests and tokens at rest |
+| `FITDAYS_CONFIG_KEY_FILE` | Read the key from a file |
 | `PORT` | Serve HTTP instead of stdio |
+
+Password digests and tokens are password-equivalent. Set
+`FITDAYS_CONFIG_KEY` (or `FITDAYS_CONFIG_KEY_FILE`) to encrypt them with
+AES-256-GCM; without a key they are stored as before.
 
 ## Units and profiles
 
