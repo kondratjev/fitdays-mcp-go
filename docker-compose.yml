@@ -16,6 +16,8 @@ services:
     networks:
       - mcp-edge
     restart: unless-stopped
+    mem_limit: 128m
+    memswap_limit: 128m
 
 networks:
   mcp-edge:
