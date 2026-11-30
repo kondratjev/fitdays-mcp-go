@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tools](https://img.shields.io/badge/tools-19-brightgreen)](README.md#tools)
 [![Glama](https://glama.ai/mcp/servers/kondratjev/fitdays-mcp-go/badges/score.svg)](https://glama.ai/mcp/servers/kondratjev/fitdays-mcp-go)
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/kondratjev/fitdays-mcp-go)
 
 Read-only MCP server for the unofficial FitDays cloud APIs: legacy FitDays,
 FitDays+, and FitDays 2.0. It covers every sync collection,
