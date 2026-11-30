@@ -8,7 +8,7 @@ ARG VERSION=dev
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /fitdays-mcp ./cmd/fitdays-mcp
 
-FROM alpine:3.21
+FROM alpine:3.24
 LABEL io.modelcontextprotocol.server.name="io.github.kondratjev/fitdays-mcp-go"
 RUN apk add --no-cache tzdata ca-certificates \
     && adduser -D -u 10001 -h /home/app app \
