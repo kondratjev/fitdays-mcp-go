@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/kondratjev/fitdays-mcp-go/internal/api"
+	"github.com/kondratjev/fitdays-mcp-go/internal/fitdays"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -192,4 +193,11 @@ func nutritionItem(row map[string]any) map[string]any {
 		item["display_unit"] = v
 	}
 	return item
+}
+
+func firstIntValue(m map[string]any, keys ...string) int64 {
+	if v, ok := fitdays.Number(firstValue(m, keys...)); ok {
+		return int64(v)
+	}
+	return 0
 }

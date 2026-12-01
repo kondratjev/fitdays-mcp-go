@@ -29,13 +29,6 @@ func firstStringValue(m map[string]any, keys ...string) string {
 	return ""
 }
 
-func firstIntValue(m map[string]any, keys ...string) int64 {
-	if v, ok := fitdays.Number(firstValue(m, keys...)); ok {
-		return int64(v)
-	}
-	return 0
-}
-
 func num(v any) float64 {
 	n, _ := fitdays.Number(v)
 	return n
