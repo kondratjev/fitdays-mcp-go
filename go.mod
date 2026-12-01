@@ -3,7 +3,7 @@ module github.com/kondratjev/fitdays-mcp-go
 go 1.27.4
 
 require (
-	github.com/modelcontextprotocol/go-sdk v1.8.0
+	github.com/modelcontextprotocol/go-sdk v1.9.0
 	golang.org/x/sync v0.25.0
 )
 
