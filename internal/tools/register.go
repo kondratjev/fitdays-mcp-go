@@ -15,10 +15,6 @@ func readOnly() *mcp.ToolAnnotations {
 	return &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true}
 }
 
-func writeIdempotent() *mcp.ToolAnnotations {
-	return &mcp.ToolAnnotations{ReadOnlyHint: false, IdempotentHint: true}
-}
-
 func writeNonIdempotent() *mcp.ToolAnnotations {
 	return &mcp.ToolAnnotations{ReadOnlyHint: false, IdempotentHint: false}
 }
