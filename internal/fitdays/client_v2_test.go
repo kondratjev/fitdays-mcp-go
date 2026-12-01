@@ -3,6 +3,8 @@ package fitdays
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -221,5 +223,70 @@ func TestV2ListEmptyEnvelopeHasNoCycle(t *testing.T) {
 	data := map[string]any{"list": []any{}, "page": map[string]any{"current": 1}}
 	if rows := v2List(data); len(rows) != 0 {
 		t.Fatalf("rows = %v", rows)
+	}
+}
+
+func TestV2ListShapes(t *testing.T) {
+	tests := []struct {
+		name string
+		in   map[string]any
+		want int
+	}{
+		{"nil", nil, 0},
+		{"records", map[string]any{"records": []any{map[string]any{"a": 1}}}, 1},
+		{"items", map[string]any{"items": map[string]any{"a": 1}}, 1},
+		{"data rows as strings", map[string]any{"data": []any{`{"a":1}`}}, 1},
+		{"paged without rows", map[string]any{"page": 1}, 0},
+		{"bare row", map[string]any{"a": 1, "b": 2}, 1},
+		{"too many keys", map[string]any{"a": 1, "b": 2, "c": 3, "d": 4}, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := len(v2List(tt.in)); got != tt.want {
+				t.Fatalf("v2List = %d rows, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPlusFallbackClassification(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"not api error", errors.New("network"), false},
+		{"legacy error", &APIError{Backend: "legacy", Code: 11000}, false},
+		{"migration code", &APIError{Backend: "plus", Code: 11000}, true},
+		{"frozen code", &APIError{Backend: "plus", Code: 11022}, true},
+		{"message not exist", &APIError{Backend: "plus", Code: 1, Message: "Account does Not Exist"}, true},
+		{"message migrated", &APIError{Backend: "plus", Code: 1, Message: "migrated to 2.0"}, true},
+		{"wrapped", fmt.Errorf("login: %w", &APIError{Backend: "plus", Code: 11010}), true},
+		{"unrelated plus error", &APIError{Backend: "plus", Code: 500, Message: "busy"}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := &Client{}
+			if got := c.plusFallback(tt.err); got != tt.want {
+				t.Fatalf("plusFallback(%v) = %v, want %v", tt.err, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSnakeCase(t *testing.T) {
+	tests := []struct{ in, want string }{
+		{"bodyFatPct", "body_fat_pct"},
+		{"BMI", "bmi"},
+		{"already_snake", "already_snake"},
+		{"userID", "user_id"},
+		{"A", "a"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.in, func(t *testing.T) {
+			if got := snakeCase(tt.in); got != tt.want {
+				t.Fatalf("snakeCase(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
 	}
 }

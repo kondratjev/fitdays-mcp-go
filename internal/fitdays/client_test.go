@@ -255,3 +255,31 @@ func TestTrustedRedirectHosts(t *testing.T) {
 		}
 	}
 }
+
+func TestRegionalBases(t *testing.T) {
+	tests := []struct {
+		region string
+		legacy string
+		plus   string
+		v2     string
+	}{
+		{"eu", "https://online-eu.fitdays.cn/api", "https://plus-eu.fitdays.cn", "https://eu-api.fitdays.com"},
+		{"us", "https://online-us.fitdays.cn/api", "https://plus-us.fitdays.cn", "https://us-api.fitdays.com"},
+		{"cn", "https://online.fitdays.cn/api", "https://plus-cn.fitdays.cn", "https://cn-api.fitdays.com"},
+		{"global", "https://online-eu.fitdays.cn/api", "https://plus.fitdays.cn", "https://eu-api.fitdays.com"},
+		{"", "https://online-eu.fitdays.cn/api", "https://plus-eu.fitdays.cn", "https://eu-api.fitdays.com"},
+	}
+	for _, tc := range tests {
+		t.Run("region "+tc.region, func(t *testing.T) {
+			if got := LegacyBase(tc.region); got != tc.legacy {
+				t.Errorf("LegacyBase(%q) = %q, want %q", tc.region, got, tc.legacy)
+			}
+			if got := PlusBase(tc.region); got != tc.plus {
+				t.Errorf("PlusBase(%q) = %q, want %q", tc.region, got, tc.plus)
+			}
+			if got := V2Base(tc.region); got != tc.v2 {
+				t.Errorf("V2Base(%q) = %q, want %q", tc.region, got, tc.v2)
+			}
+		})
+	}
+}

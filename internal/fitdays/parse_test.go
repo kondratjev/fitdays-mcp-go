@@ -91,3 +91,180 @@ func TestParseLegacy(t *testing.T) {
 		t.Fatalf("ParseTime = %v, %v", got, ok)
 	}
 }
+
+func TestNumberScalarVariants(t *testing.T) {
+	tests := []struct {
+		name string
+		in   any
+		want float64
+		ok   bool
+	}{
+		{"int", int(-3), -3, true},
+		{"int8", int8(8), 8, true},
+		{"int16", int16(16), 16, true},
+		{"int32", int32(32), 32, true},
+		{"int64", int64(64), 64, true},
+		{"uint", uint(1), 1, true},
+		{"uint8", uint8(8), 8, true},
+		{"uint16", uint16(16), 16, true},
+		{"uint32", uint32(32), 32, true},
+		{"uint64", uint64(64), 64, true},
+		{"float32", float32(1.5), 1.5, true},
+		{"json number", json.Number("12.5"), 12.5, true},
+		{"json number invalid", json.Number("nope"), 0, false},
+		{"padded string", " 42 ", 42, true},
+		{"blank string", " ", 0, false},
+		{"non-numeric string", "x", 0, false},
+		{"bool unsupported", true, 0, false},
+		{"nil unsupported", nil, 0, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := Number(tt.in)
+			if got != tt.want || ok != tt.ok {
+				t.Fatalf("Number(%v) = %v, %v; want %v, %v", tt.in, got, ok, tt.want, tt.ok)
+			}
+		})
+	}
+}
+
+func TestStringScalarVariants(t *testing.T) {
+	tests := []struct {
+		name string
+		in   any
+		want string
+	}{
+		{"string", "  x ", "  x "},
+		{"json number", json.Number("12.5"), "12.5"},
+		{"float64 large", 1e21, "1000000000000000000000"},
+		{"float32", float32(1.5), "1.5"},
+		{"int", int(-3), "-3"},
+		{"int8", int8(8), "8"},
+		{"int16", int16(16), "16"},
+		{"int32", int32(32), "32"},
+		{"int64", int64(64), "64"},
+		{"uint", uint(1), "1"},
+		{"uint8", uint8(8), "8"},
+		{"uint16", uint16(16), "16"},
+		{"uint32", uint32(32), "32"},
+		{"uint64", uint64(64), "64"},
+		{"bool unsupported", true, ""},
+		{"nil unsupported", nil, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := String(tt.in); got != tt.want {
+				t.Fatalf("String(%v) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestBoolVariants(t *testing.T) {
+	tests := []struct {
+		name string
+		in   any
+		want bool
+	}{
+		{"true", true, true},
+		{"false", false, false},
+		{"upper true", "TRUE", true},
+		{"padded yes", " yes ", true},
+		{"no", "no", false},
+		{"zero string", "0", false},
+		{"numeric string one", "1", true},
+		{"numeric string two", "2", false},
+		{"int", 1, true},
+		{"zero", 0, false},
+		{"json number", json.Number("1"), true},
+		{"nil", nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Bool(tt.in); got != tt.want {
+				t.Fatalf("Bool(%v) = %v, want %v", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCollectionHelpers(t *testing.T) {
+	if got := mapValue(`{"a":1}`); got["a"] != float64(1) {
+		t.Fatalf("mapValue json = %v", got)
+	}
+	for _, in := range []any{"not json", " ", 42, nil} {
+		if got := mapValue(in); got != nil {
+			t.Fatalf("mapValue(%v) = %v, want nil", in, got)
+		}
+	}
+	direct := map[string]any{"a": 1}
+	if got := mapValue(direct); len(got) != 1 {
+		t.Fatalf("mapValue map = %v", got)
+	}
+	if got := extValue(direct); len(got) != 1 {
+		t.Fatalf("extValue = %v", got)
+	}
+
+	rows := mapsValue([]any{
+		map[string]any{"a": 1},
+		`{"b":2}`,
+		5,
+		"not json",
+		nil,
+	})
+	if len(rows) != 2 || rows[1]["b"] != float64(2) {
+		t.Fatalf("mapsValue mixed = %v", rows)
+	}
+	if got := mapsValue([]map[string]any{{"a": 1}, {"b": 2}}); len(got) != 2 {
+		t.Fatalf("mapsValue typed = %v", got)
+	}
+	if got := mapsValue(map[string]any{"a": 1}); len(got) != 1 {
+		t.Fatalf("mapsValue map = %v", got)
+	}
+	if got := mapsValue("scalar"); got == nil || len(got) != 0 {
+		t.Fatalf("mapsValue scalar = %v, want empty non-nil", got)
+	}
+
+	if got := listValue(nil); got != nil {
+		t.Fatalf("listValue(nil) = %v", got)
+	}
+	if got := listValue([]string{"a", "b"}); len(got) != 2 || got[0] != "a" {
+		t.Fatalf("listValue strings = %v", got)
+	}
+	if got := listValue("x"); len(got) != 1 || got[0] != "x" {
+		t.Fatalf("listValue scalar = %v", got)
+	}
+	slice := []any{1, 2}
+	if got := listValue(slice); len(got) != 2 {
+		t.Fatalf("listValue slice = %v", got)
+	}
+}
+
+func TestParseTimeVariants(t *testing.T) {
+	utc := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	tests := []struct {
+		name string
+		in   any
+		want time.Time
+		ok   bool
+	}{
+		{"zero time", time.Time{}, time.Time{}, false},
+		{"time", utc.In(time.FixedZone("x", 3600)), utc, true},
+		{"json number", json.Number("1756000000"), time.Unix(1756000000, 0).UTC(), true},
+		{"rfc3339", " 2026-01-02T05:04:05+02:00 ", utc, true},
+		{"date", "2026-01-02", time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC), true},
+		{"milliseconds", float64(1_756_000_000_000), time.Unix(1756000000, 0).UTC(), true},
+		{"zero number", float64(0), time.Time{}, false},
+		{"negative number", -5, time.Time{}, false},
+		{"invalid string", "not a date", time.Time{}, false},
+		{"unsupported", true, time.Time{}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := ParseTime(tt.in)
+			if ok != tt.ok || (!got.Equal(tt.want) && tt.ok) {
+				t.Fatalf("ParseTime(%v) = %v, %v; want %v, %v", tt.in, got, ok, tt.want, tt.ok)
+			}
+		})
+	}
+}

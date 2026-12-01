@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -189,4 +190,35 @@ func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	b, _ := json.Marshal(v)
 	_, _ = fmt.Fprint(w, string(b))
+}
+
+func TestSnapshotErrorClassification(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"unknown profile", errors.New(`unknown profile "bob"`), "unknown_profile"},
+		{"other error", errors.New("sync timeout"), "sync_failed"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			res, _, err := snapshotError(tc.err)
+			if err != nil {
+				t.Fatalf("snapshotError: %v", err)
+			}
+			if !res.IsError {
+				t.Fatal("IsError = false, want true")
+			}
+			var payload struct {
+				Error struct{ Code, Message string }
+			}
+			if err := json.Unmarshal([]byte(contentText(res)), &payload); err != nil {
+				t.Fatalf("decode result: %v", err)
+			}
+			if payload.Error.Code != tc.want || payload.Error.Message != tc.err.Error() {
+				t.Fatalf("result = %+v, want code %s and message %q", payload.Error, tc.want, tc.err.Error())
+			}
+		})
+	}
 }

@@ -65,7 +65,7 @@ func healthz(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte(`{"status":"ok"}`))
 }
 
-func serveHTTP(s *api.Server, port int) error {
+func newHTTPHandler(s *api.Server) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", healthz)
 	stateless := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s.MCP() }, &mcp.StreamableHTTPOptions{Stateless: true})
@@ -75,10 +75,14 @@ func serveHTTP(s *api.Server, port int) error {
 		}
 		stateless.ServeHTTP(w, r)
 	}))
+	return mux
+}
+
+func serveHTTP(s *api.Server, port int) error {
 	log.Printf("FitDays MCP server listening on :%d", port)
 	srv := &http.Server{
 		Addr:              ":" + strconv.Itoa(port),
-		Handler:           mux,
+		Handler:           newHTTPHandler(s),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      3 * time.Minute,

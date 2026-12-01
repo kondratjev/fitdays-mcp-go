@@ -481,6 +481,34 @@ func mustJSON(v any) string {
 	return string(b)
 }
 
+func TestNewWithConfigNilDefaults(t *testing.T) {
+	s := NewWithConfig(mcp.NewServer(&mcp.Implementation{Name: "test", Version: "test"}, nil), nil)
+	if s.cfg.Region != "eu" || s.cfg.Backend != "auto" || s.cfg.SyncDays != 2200 {
+		t.Fatalf("defaults = %+v", s.cfg)
+	}
+	if s.cfg.Profiles == nil || s.cacheTTL != defaultCacheTTL {
+		t.Fatalf("profiles = %v, ttl = %v", s.cfg.Profiles, s.cacheTTL)
+	}
+	status := s.AuthStatus(context.Background())
+	if status.Profile != "default" || status.ConfigPath != "" {
+		t.Fatalf("status = %+v", status)
+	}
+	if _, err := s.Snapshot(context.Background(), false); err == nil || !strings.Contains(err.Error(), "unknown profile") {
+		t.Fatalf("error = %v", err)
+	}
+}
+
+func TestCacheTTLInvalidEnvIgnored(t *testing.T) {
+	for _, raw := range []string{"nope", "-5s", "0s"} {
+		t.Run(raw, func(t *testing.T) {
+			t.Setenv("FITDAYS_CACHE_TTL", raw)
+			if got := testServer(testConfig(t)).cacheTTL; got != defaultCacheTTL {
+				t.Fatalf("ttl = %v, want %v", got, defaultCacheTTL)
+			}
+		})
+	}
+}
+
 func TestEnvAutoRedetectsResolvedBackend(t *testing.T) {
 	var logins atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
