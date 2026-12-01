@@ -15,6 +15,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Verify release version
+        run: |
+          version="$(jq -r .version server.json)"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "server.json version ${version} does not match ${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -31,3 +38,23 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  registry:
+    needs: goreleaser
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL -o /tmp/mcp-publisher.tar.gz \
+            "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz"
+          mkdir -p "${RUNNER_TEMP}/bin"
+          tar -xzf /tmp/mcp-publisher.tar.gz -C "${RUNNER_TEMP}/bin" mcp-publisher
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+      - name: Publish to MCP Registry
+        run: |
+          mcp-publisher login github-oidc
+          mcp-publisher publish
