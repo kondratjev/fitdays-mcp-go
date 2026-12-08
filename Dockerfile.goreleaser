@@ -1,7 +1,7 @@
 # Release image for GoReleaser: the binary is already built by the `builds`
 # section, so this Dockerfile only packs it into the runtime layer.
 # (Deploy builds from source via Dockerfile; keep the two in sync.)
-FROM alpine:3.24
+FROM alpine:3.25
 # Required by the MCP registry: proves this image is the published server.
 LABEL io.modelcontextprotocol.server.name="io.github.kondratjev/fitdays-mcp-go"
 RUN apk add --no-cache tzdata ca-certificates \
